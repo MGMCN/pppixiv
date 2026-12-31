@@ -1,86 +1,414 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="dark">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pppixiv — Self-Hosted Pixiv Gallery</title>
     <link rel="shortcut icon" href="https://www.pixiv.net/favicon.ico">
-    <title>PixivDashboard</title>
-    <!-- import Bootstrap css -->
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css"
-          integrity="sha384-HSMxcRTRxnN+Bdg0JdbxYKrThecOKuH5zCYotlSAcp1+c8xmyTe9GYg1l9a69psu" crossorigin="anonymous">
-    <!-- import mystyle css -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/leftdiv.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/rightdiv.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}">
 </head>
 <body>
+    <!-- Ambient top glow -->
+    <div class="ambient-glow" aria-hidden="true"></div>
 
+    <!-- Sticky glass header -->
+    <header class="topbar" id="topbar">
+        <div class="topbar-inner">
+            <a href="/dashboard" class="brand" id="brand-link" aria-label="pppixiv home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+                        <rect x="2" y="2" width="28" height="28" rx="9" fill="url(#pg)"/>
+                        <path d="M11 23V10.5h5.2c3.2 0 5.3 1.8 5.3 4.6s-2.1 4.6-5.3 4.6h-2.5V23H11zm2.7-5.6h2.3c1.7 0 2.8-.9 2.8-2.3s-1.1-2.3-2.8-2.3h-2.3v4.6z" fill="#fff"/>
+                        <defs>
+                            <linearGradient id="pg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#0096FA"/>
+                                <stop offset="1" stop-color="#38BDF8"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </span>
+                <span class="brand-name">pppixiv</span>
+            </a>
 
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <a class="navbar-brand text-white" href="/dashboard">PixivDashboard</a>
-</nav>
+            <!-- Segmented navigation -->
+            <nav class="mode-nav" id="mode-nav" aria-label="Browse modes">
+                <button class="nav-pill active" data-mode="ranking" type="button">Discover</button>
+                <button class="nav-pill" data-mode="search" type="button">Search</button>
+                <button class="nav-pill" data-mode="uid" type="button">Artist</button>
+                <button class="nav-pill" data-mode="illust_id" type="button">Artwork</button>
+                <button class="nav-pill" data-mode="bookmarks" type="button">Bookmarks</button>
+                <button class="nav-pill" data-mode="following" type="button">Following</button>
+                <button class="nav-pill" data-mode="vault" type="button">Vault</button>
+            </nav>
 
-<div class="container-fluid mt-4">
-    <div class="row">
-        <!-- left div -->
-        <div class="col-sm-12 col-md-6 col-lg-2 left-div">
-            <div class="border-div">
-                <div class="form-group">
-                    <label for="input-field">Keyword</label>
-                    <input type="text" class="form-control" id="input-field">
-                </div>
-                <div class="form-group">
-                    <label for="select-field">Type</label>
-                    <select class="form-control" id="select-field">
-                        <option value="uid">uid</option>
-                        <option value="illust_id">illust_id</option>
-                        <option value="mode">mode</option>
+            <!-- Right utility actions -->
+            <div class="topbar-actions">
+                <button class="status-pill" id="auth-btn" type="button" title="Configure Pixiv authentication">
+                    <span class="status-dot" id="auth-dot"></span>
+                    <span id="auth-label">Connect</span>
+                </button>
+                <button class="icon-btn" id="queue-btn" type="button" title="Download queue" aria-label="Open download queue">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span class="badge-dot" id="queue-badge" hidden>0</span>
+                </button>
+                <button class="icon-btn" id="theme-btn" type="button" title="Toggle theme" aria-label="Toggle dark or light theme">
+                    <svg id="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                    </svg>
+                    <svg id="theme-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Unified search & contextual controls -->
+        <div class="command-bar">
+            <form class="search-shell" id="search-form" autocomplete="off">
+                <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                    id="search-input"
+                    type="text"
+                    placeholder="Search tags, keywords, or press / to focus..."
+                    spellcheck="false"
+                >
+                <span class="kbd-hint" aria-hidden="true">/</span>
+
+                <!-- Contextual selectors -->
+                <div class="ctx-controls" id="ctx-ranking">
+                    <select id="ranking-mode" aria-label="Ranking mode">
+                        <option value="day">Daily</option>
+                        <option value="week">Weekly</option>
+                        <option value="month">Monthly</option>
+                        <option value="day_male">Male Popular</option>
+                        <option value="day_female">Female Popular</option>
+                        <option value="week_original">Original</option>
+                        <option value="week_rookie">Rookie</option>
+                        <option value="day_manga">Manga</option>
                     </select>
                 </div>
-            </div>
-            <div class="button-group">
-                <button id="search" class="btn btn-primary">Search</button>
-                <button id="download" class="btn btn-success">Download</button>
-            </div>
-            <div class="floating-dialog col-sm-12 col-md-6 col-lg-2">
-                <div class="dialog-content">
-                    <h4>When you search with the mode keyword, you can use the following keywords 👇🏻</h4>
-                    <p>day、week、month、day_male、day_female、week_original、week_rookie、day_manga</p>
+
+                <div class="ctx-controls" id="ctx-search" hidden>
+                    <select id="search-target" aria-label="Search target">
+                        <option value="partial_match_for_tags">Tag (partial)</option>
+                        <option value="exact_match_for_tags">Tag (exact)</option>
+                        <option value="title_and_caption">Title &amp; caption</option>
+                    </select>
+                    <select id="search-sort" aria-label="Search sort">
+                        <option value="date_desc">Newest</option>
+                        <option value="popular_desc">Popular</option>
+                        <option value="date_asc">Oldest</option>
+                    </select>
+                    <select id="search-duration" aria-label="Time range">
+                        <option value="">All time</option>
+                        <option value="within_last_day">24 hours</option>
+                        <option value="within_last_week">7 days</option>
+                        <option value="within_last_month">30 days</option>
+                    </select>
                 </div>
-            </div>
+
+                <div class="ctx-controls" id="ctx-restrict" hidden>
+                    <select id="restrict-select" aria-label="Visibility">
+                        <option value="public">Public</option>
+                        <option value="private">Private</option>
+                    </select>
+                </div>
+
+                <button class="btn-primary" id="search-submit" type="submit">Explore</button>
+            </form>
         </div>
-        <!-- right div -->
-        <div class="col-sm-12 col-md-6 col-lg-10 right-div">
-            <div class="border-div">
-                <div class="toggle-switch-container">
-                    <label>Preview</label>
-                    <label class="toggle-switch" for="toggle-button">
-                        <input type="checkbox" id="toggle-button">
-                        <span class="slider"></span>
-                    </label>
+    </header>
+
+    <!-- Main workspace -->
+    <main class="workspace">
+        <!-- Trending tags strip -->
+        <section class="trending-strip" id="trending-strip" hidden>
+            <div class="trending-label">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                    <polyline points="17 6 23 6 23 12"/>
+                </svg>
+                <span>Trending</span>
+            </div>
+            <div class="trending-scroll" id="trending-tags"></div>
+        </section>
+
+        <!-- Vault stats banner -->
+        <section class="vault-stats" id="vault-stats" hidden>
+            <div class="stat-card">
+                <span class="stat-val" id="stat-artworks">0</span>
+                <span class="stat-lbl">Saved Artworks</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-val" id="stat-pages">0</span>
+                <span class="stat-lbl">Total Pages</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-val" id="stat-artists">0</span>
+                <span class="stat-lbl">Artists</span>
+            </div>
+            <div class="stat-actions">
+                <button class="btn-ghost" id="vault-refresh-btn" type="button">Refresh Vault</button>
+            </div>
+        </section>
+
+        <!-- Gallery filter & density toolbar -->
+        <section class="toolbar" id="gallery-toolbar">
+            <div class="toolbar-group">
+                <div class="result-meta" id="result-meta">Ready to explore</div>
+                <label class="chip-select" id="wrap-min-bookmarks">
+                    <span>♥ ≥</span>
+                    <select id="filter-bookmarks">
+                        <option value="0">Any</option>
+                        <option value="100">100</option>
+                        <option value="500">500</option>
+                        <option value="1000">1,000</option>
+                        <option value="5000">5,000</option>
+                        <option value="10000">10,000</option>
+                    </select>
+                </label>
+                <label class="chip-select" id="wrap-orientation">
+                    <select id="filter-orientation" aria-label="Orientation">
+                        <option value="all">All shapes</option>
+                        <option value="portrait">Portrait</option>
+                        <option value="landscape">Landscape</option>
+                        <option value="square">Square</option>
+                    </select>
+                </label>
+                <label class="chip-select" id="wrap-media">
+                    <select id="filter-media" aria-label="Media type">
+                        <option value="all">All types</option>
+                        <option value="single">Single</option>
+                        <option value="manga">Multi-page</option>
+                        <option value="ugoira">Ugoira</option>
+                    </select>
+                </label>
+                <label class="chip-select" id="wrap-sort">
+                    <select id="filter-sort" aria-label="Sort visible results">
+                        <option value="default">API Order</option>
+                        <option value="bookmarks_desc">Most Liked</option>
+                        <option value="views_desc">Most Viewed</option>
+                        <option value="newest">Newest</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="toolbar-group">
+                <button class="chip-toggle active" id="toggle-r18" type="button" aria-pressed="true" title="Blur R-18 artworks">
+                    Blur R-18
+                </button>
+                <button class="chip-toggle" id="toggle-ai" type="button" aria-pressed="false" title="Hide AI-generated artworks">
+                    Hide AI
+                </button>
+                <div class="density-switch" role="group" aria-label="Grid density">
+                    <button class="density-btn" data-density="compact" type="button" title="Compact grid">S</button>
+                    <button class="density-btn active" data-density="balanced" type="button" title="Balanced grid">M</button>
+                    <button class="density-btn" data-density="large" type="button" title="Large grid">L</button>
                 </div>
+                <button class="btn-ghost" id="select-all-btn" type="button">Select All</button>
+            </div>
+        </section>
 
-                <div class="progress pb-container" id="pb-container">
-                    <div class="progress-bar pb-style" role="progressbar" id="pb"></div>
-                    <span class="progress-bar-text" id="progress-text"></span>
+        <!-- Masonry gallery container -->
+        <section class="gallery-wrap">
+            <div class="masonry-grid density-balanced" id="masonry-grid"></div>
+
+            <!-- Skeleton loader -->
+            <div class="skeleton-grid" id="skeleton-grid" hidden aria-hidden="true"></div>
+
+            <!-- Empty / onboarding state -->
+            <div class="empty-state" id="empty-state" hidden>
+                <div class="empty-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="4"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <polyline points="21 15 16 10 5 21"/>
+                    </svg>
                 </div>
-
-                <ul class="list-group" id="list-group">
-                </ul>
-
-                <div class="masonry" id="masonry-container">
-                    <div class="items" id="masonry-items-container"></div>
+                <h2 id="empty-title">No artworks to show</h2>
+                <p id="empty-desc">Try another keyword, switch ranking mode, or connect your Pixiv token.</p>
+                <div class="empty-actions">
+                    <button class="btn-primary" id="empty-cta" type="button" hidden>Connect Pixiv Account</button>
                 </div>
             </div>
-        </div>
 
+            <!-- Load more -->
+            <div class="load-more-wrap" id="load-more-wrap" hidden>
+                <button class="btn-secondary" id="load-more-btn" type="button">Load more artworks</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating batch selection dock -->
+    <div class="batch-dock" id="batch-dock" hidden>
+        <div class="batch-info">
+            <span class="batch-count" id="batch-count">0</span>
+            <span>selected</span>
+        </div>
+        <button class="btn-ghost" id="batch-clear-btn" type="button">Clear</button>
+        <button class="btn-primary" id="batch-download-btn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Download Selected</span>
+        </button>
     </div>
-</div>
-<!-- import sweetalert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<!-- import jQuery & Bootstrap JS -->
-<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
-<script src="https://stackpath.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"
-        integrity="sha384-aJ21OjlMXNL5UyIl/XNwTMqvzeRMZH2w8c5cRVpzpU8Y5bApTppSuUkhZXN0VxHd"
-        crossorigin="anonymous"></script>
-<script src="{{ url_for('static', filename='js/index.js') }}"></script>
+
+    <!-- Full-screen Lightbox Viewer -->
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Artwork viewer">
+        <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+        <div class="lightbox-shell">
+            <button class="lb-close" id="lb-close" type="button" aria-label="Close viewer">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+
+            <div class="lb-stage">
+                <button class="lb-nav lb-prev" id="lb-prev" type="button" aria-label="Previous artwork">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg>
+                </button>
+
+                <div class="lb-media-wrap">
+                    <img id="lb-img" alt="">
+                    <div class="lb-page-controls" id="lb-page-controls" hidden>
+                        <button class="lb-page-btn" id="lb-page-prev" type="button">Prev page</button>
+                        <span id="lb-page-indicator">1 / 1</span>
+                        <button class="lb-page-btn" id="lb-page-next" type="button">Next page</button>
+                    </div>
+                </div>
+
+                <button class="lb-nav lb-next" id="lb-next" type="button" aria-label="Next artwork">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                </button>
+            </div>
+
+            <aside class="lb-sidebar">
+                <div class="lb-badges" id="lb-badges"></div>
+                <h2 class="lb-title" id="lb-title"></h2>
+                <button class="lb-artist" id="lb-artist" type="button">
+                    <span class="lb-avatar" id="lb-avatar">A</span>
+                    <span class="lb-artist-meta">
+                        <strong id="lb-artist-name"></strong>
+                        <small id="lb-artist-id"></small>
+                    </span>
+                </button>
+
+                <div class="lb-metrics" id="lb-metrics"></div>
+
+                <div class="lb-strip" id="lb-strip" hidden></div>
+
+                <div class="lb-tags" id="lb-tags"></div>
+
+                <div class="lb-actions">
+                    <button class="btn-primary btn-block" id="lb-download-btn" type="button">Download Original</button>
+                    <div class="lb-action-row">
+                        <button class="btn-secondary" id="lb-select-btn" type="button">Select</button>
+                        <a class="btn-ghost" id="lb-pixiv-link" href="#" target="_blank" rel="noopener noreferrer">Open on Pixiv</a>
+                    </div>
+                    <button class="btn-danger" id="lb-delete-btn" type="button" hidden>Remove from Vault</button>
+                </div>
+
+                <p class="lb-shortcuts">
+                    <kbd>←</kbd>/<kbd>→</kbd> artwork · <kbd>↑</kbd>/<kbd>↓</kbd> page · <kbd>Space</kbd> select · <kbd>D</kbd> download · <kbd>Esc</kbd> close
+                </p>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Live SSE Download Queue Drawer -->
+    <div class="drawer-overlay" id="drawer-overlay" hidden></div>
+    <aside class="drawer" id="queue-drawer" hidden aria-label="Download queue">
+        <div class="drawer-header">
+            <div>
+                <h3>Download Queue</h3>
+                <p id="queue-subtitle">Real-time SSE progress</p>
+            </div>
+            <button class="icon-btn" id="drawer-close" type="button" aria-label="Close queue drawer">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="drawer-body" id="queue-body">
+            <div class="queue-empty">No download tasks yet. Select artworks to start batch downloading.</div>
+        </div>
+    </aside>
+
+    <!-- Guided OAuth PKCE Onboarding Modal -->
+    <div class="modal-backdrop" id="auth-modal" hidden role="dialog" aria-modal="true" aria-label="Pixiv authentication">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2>Connect Pixiv Account</h2>
+                    <p>Authenticate via OAuth 2.0 PKCE or paste your existing refresh token. No browser driver required.</p>
+                </div>
+                <button class="icon-btn" id="auth-modal-close" type="button" aria-label="Close authentication modal">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-tabs">
+                <button class="tab-btn active" data-tab="pkce" type="button">Guided PKCE Login</button>
+                <button class="tab-btn" data-tab="token" type="button">Paste Refresh Token</button>
+            </div>
+
+            <div class="tab-panel" id="tab-pkce">
+                <ol class="pkce-steps">
+                    <li>
+                        <span>Click below to generate a one-time Pixiv login link.</span>
+                        <div class="inline-actions">
+                            <button class="btn-secondary" id="pkce-start-btn" type="button">Generate Login Link</button>
+                            <a class="btn-ghost" id="pkce-login-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Pixiv Login ↗</a>
+                        </div>
+                    </li>
+                    <li>
+                        <span>Open browser DevTools (Network tab), sign in, and copy the <code>code</code> query value or full callback URL.</span>
+                    </li>
+                    <li>
+                        <label class="field-label" for="pkce-code-input">Authorization code or callback URL</label>
+                        <input id="pkce-code-input" class="text-input" type="text" placeholder="https://app-api.pixiv.net/web/v1/users/auth/pixiv/callback?code=...">
+                    </li>
+                </ol>
+                <button class="btn-primary btn-block" id="pkce-exchange-btn" type="button">Exchange Code &amp; Connect</button>
+            </div>
+
+            <div class="tab-panel" id="tab-token" hidden>
+                <label class="field-label" for="token-input">PIXIV_REFRESH_TOKEN</label>
+                <input id="token-input" class="text-input" type="password" placeholder="Paste your Pixiv refresh_token">
+                <p class="field-hint">Tip: You can also generate one from the terminal with <code>python3 auth_helper.py</code>.</p>
+                <button class="btn-primary btn-block" id="token-save-btn" type="button">Verify &amp; Save Token</button>
+            </div>
+
+            <div class="modal-footer-status" id="auth-modal-status"></div>
+        </div>
+    </div>
+
+    <!-- Non-blocking toast container -->
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
