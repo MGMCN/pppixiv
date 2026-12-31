@@ -1,6 +1,6 @@
 import os
 
-from flask import Blueprint, send_from_directory
+from flask import Blueprint, redirect, send_from_directory
 
 from .base import BaseRouter
 
@@ -15,7 +15,7 @@ class staticServiceRouter(BaseRouter):
     def register_routes(self) -> None:
         @self.router.route("/")
         def index():
-            return "pppixiv is running. Visit /dashboard for the web interface."
+            return redirect("/dashboard", code=302)
 
         @self.router.route("/Illusts/<path:path>")
         def send_illusts(path: str):
