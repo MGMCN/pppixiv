@@ -1,14 +1,15 @@
-from abc import abstractmethod
+from abc import ABC, abstractmethod
+import logging
 
 
-class BaseParser:
-
+class BaseParser(ABC):
     def __init__(self):
-        self.logger = None
+        self.logger = logging.getLogger(__name__)
 
     def set_logger(self, logger):
-        self.logger = logger
+        if logger is not None:
+            self.logger = logger
 
     @abstractmethod
-    def parse(self, data):
-        pass
+    def parse(self, data, **kwargs):
+        raise NotImplementedError

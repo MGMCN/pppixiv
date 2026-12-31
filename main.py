@@ -1,21 +1,25 @@
-from app.config import Config
 from app.app import App
+from app.config import Config
 
-app = App(__name__)
 
-if __name__ == '__main__':
+def main() -> None:
     config_loader = Config()
     config_loader.load_dotenv()
     config = config_loader.get_config()
+
+    app = App(__name__)
     app.init(config)
-    app.logger.debug("=====================================================================================")
-    app.logger.debug(f"Authorized on pixiv account {config['username']}. Please wait for authentication.")
+
+    app.logger.info("=====================================================================================")
     success, msg = app.run_services()
     if success:
-        app.logger.debug("Pixiv Login Complete.")
-        app.logger.debug("=====================================================================================")
-        app.run(host='0.0.0.0', port=config['port'])
+        app.logger.info("Pixiv token authentication complete.")
     else:
-        app.logger.debug(msg)
-        app.logger.debug("Application ends gracefully.")
-        app.logger.debug("=====================================================================================")
+        app.logger.warning("%s", msg)
+        app.logger.warning("Open http://127.0.0.1:%s/dashboard to configure PIXIV_REFRESH_TOKEN.", config["port"])
+    app.logger.info("=====================================================================================")
+    app.run(host="0.0.0.0", port=int(config["port"]), threaded=True)
+
+
+if __name__ == "__main__":
+    main()
